@@ -46,7 +46,7 @@ jobs:
           key: venv-${{ runner.os }}-3.12-poetry${{ env.POETRY_VERSION }}-${{ hashFiles('poetry.lock') }}
 
       - name: Install dependencies
-        run: poetry install --no-interaction --extras visualizer
+        run: poetry install --no-interaction
 
       - name: Run pre-commit
         run: poetry run pre-commit run --all-files
@@ -94,7 +94,7 @@ jobs:
           key: venv-${{ runner.os }}-${{ matrix.python-version }}-poetry${{ env.POETRY_VERSION }}-${{ hashFiles('poetry.lock') }}
 
       - name: Install project and dependencies
-        run: poetry install --no-interaction --extras visualizer
+        run: poetry install --no-interaction
 
       - name: Run tests
         run: poetry run pytest
