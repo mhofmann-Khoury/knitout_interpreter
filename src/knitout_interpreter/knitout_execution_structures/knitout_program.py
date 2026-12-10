@@ -2,8 +2,6 @@
 Module containing the Knitout_Program class for organizing and maintaining the indices of knitout instructions.
 """
 
-from __future__ import annotations
-
 import copy
 from collections.abc import Iterator, Sequence
 from typing import overload
@@ -114,14 +112,14 @@ class Knitout_Program(Sequence[Knitout_Line]):
         """
         return next((i + index for i, line in enumerate(self._program[index + 1 :]) if isinstance(line, Loop_Making_Instruction)), None)
 
-    def new_program(self) -> Knitout_Program:
+    def new_program(self) -> "Knitout_Program":
         """
         Returns:
             Knitout_Program: A knitout program initiated to the current state of the program.
         """
         return Knitout_Program([copy.deepcopy(i) for i in self])
 
-    def new_header_program(self) -> Knitout_Program:
+    def new_header_program(self) -> "Knitout_Program":
         """
         Returns:
             Knitout_Program: A knitout program copied from the version and header lines of this program.

@@ -35,9 +35,11 @@ The knitout-interpreter bridges the gap between high-level knitting pattern desc
 - **Analyzing** patterns for timing, width requirements, and complexity
 - **Reorganizing** instructions for optimal machine execution
 
+Supports Python 3.12 through 3.14. See :doc:`installation` to get started.
+
 .. toctree::
    :maxdepth: 2
-   :caption: User Guide
+   :caption: Getting Started
    :hidden:
 
    installation
@@ -55,8 +57,9 @@ The knitout-interpreter bridges the gap between high-level knitting pattern desc
 
 .. toctree::
    :maxdepth: 1
-   :caption: Project Info
+   :caption: Project Information
    :hidden:
 
+   dependencies
    related_projects
    acknowledgments

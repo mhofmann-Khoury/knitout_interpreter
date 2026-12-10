@@ -1,20 +1,15 @@
 """Base class for Knitout Lines of code"""
 
-from __future__ import annotations
-
 import copy
 from collections.abc import Callable
 from functools import wraps
-from typing import Any, ClassVar, Concatenate, ParamSpec, Self, TypeVar, cast
+from typing import Any, ClassVar, Concatenate, Self, cast
 
 from knitout_interpreter.knitout_errors.Knitout_Error import Knitout_Machine_StateError
 from knitout_interpreter.knitout_execution_structures.Knitout_Knitting_Machine import Knitout_Knitting_Machine
 
-P = ParamSpec("P")
-R = TypeVar("R")
 
-
-def capture_execution_context(func: Callable[Concatenate[Knitout_Line, P], R]) -> Callable[Concatenate[Knitout_Line, P], R]:
+def capture_execution_context[**P, R](func: Callable[Concatenate["Knitout_Line", P], R]) -> Callable[Concatenate["Knitout_Line", P], R]:
     """
     Decorator that adds execution context to exceptions raised during execution of knitout lines.
 
@@ -26,7 +21,7 @@ def capture_execution_context(func: Callable[Concatenate[Knitout_Line, P], R]) -
     """
 
     @wraps(func)
-    def _exception_context_update_wrapper(self: Knitout_Line, *args: P.args, **kwargs: P.kwargs) -> R:
+    def _exception_context_update_wrapper(self: "Knitout_Line", *args: P.args, **kwargs: P.kwargs) -> R:
         try:
             return func(self, *args, **kwargs)
         except Exception as e:
@@ -44,7 +39,7 @@ class Knitout_Line:
 
     interrupts_carriage_pass: ClassVar[bool] = False  # If True, indicates that this type of knitout line will interrupt a carriage pass.
 
-    def __new__(cls, *args: Any, **kwargs: Any) -> Knitout_Line:
+    def __new__(cls, *args: Any, **kwargs: Any) -> "Knitout_Line":
         """
         Counts the number of knitout lines created while running a program. Ensures a unique identifier for each knitout line.
         """
@@ -111,7 +106,7 @@ class Knitout_Line:
         return self._source_program
 
     @property
-    def follow_comments(self) -> list[Knitout_Comment_Line]:
+    def follow_comments(self) -> "list[Knitout_Comment_Line]":
         """
         Returns:
             list[Knitout_Comment_Line]: A list of Knitout_Comment_Line objects that follow this line.
@@ -242,7 +237,7 @@ class Knitout_Line:
 class Knitout_Comment_Line(Knitout_Line):
     """Represents a comment line in knitout."""
 
-    def __init__(self, comment: str | Knitout_Line | Knitout_Comment_Line | None):
+    def __init__(self, comment: "str | Knitout_Line | Knitout_Comment_Line | None"):
         """Initialize a comment line.
 
         Args:

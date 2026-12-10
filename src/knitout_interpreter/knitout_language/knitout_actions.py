@@ -1,7 +1,7 @@
 """Actions for reducing in Knitout Parser"""
 
 from collections.abc import Callable
-from typing import Any, TypeVar, cast
+from typing import Any, cast
 
 from parglare import get_collector
 from parglare.parser import LRStackNode
@@ -20,10 +20,8 @@ from knitout_interpreter.knitout_operations.Rack_Instruction import Rack_Instruc
 
 action = get_collector()
 
-F = TypeVar("F", bound=Callable[..., Any])
 
-
-def typed_action(func: F) -> F:
+def typed_action[F: Callable[..., Any]](func: F) -> F:
     """
     Wrapper that applies @action decorator while preserving types.
 

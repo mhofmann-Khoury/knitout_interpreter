@@ -1,7 +1,5 @@
 """Exceptions related to processing knitout"""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 
 import parglare
@@ -47,7 +45,7 @@ class Incomplete_Knitout_Line_Error(Knitout_Error):
 class Knitout_Machine_StateError(Knitout_Error):
     """Raised when executing a line of knitout caused an error"""
 
-    def __init__(self, knitout_line: Knitout_Line, error: Exception, line_number: int | None = None) -> None:
+    def __init__(self, knitout_line: "Knitout_Line", error: Exception, line_number: int | None = None) -> None:
         """
         Args:
             knitout_line (Knitout_Line): The knitout line being executed that caused the error.

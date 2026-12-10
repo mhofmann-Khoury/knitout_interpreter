@@ -1,11 +1,9 @@
 """Parser code for accessing Parglare language support"""
 
-from __future__ import annotations
-
 import re
+from importlib.resources import files
 
 import parglare.exceptions
-from importlib_resources import files
 from parglare import Grammar, Parser
 
 import knitout_interpreter
@@ -37,7 +35,6 @@ class Knitout_Parser:
         except (FileNotFoundError, AttributeError) as e:
             e.add_note(f"Could not locate {self._KNITOUT_GRAMMAR_FILENAME} in package {knitout_interpreter.knitout_language}. ")
             raise e from None
-        self._grammar: Grammar = Grammar.from_file(grammar_file, debug=debug_grammar, ignore_case=True)
         self._parser: Parser = Parser(self._grammar, debug=debug_parser, debug_layout=debug_parser_layout, actions=action.all)
 
     def parse_knitout_to_instructions(self, pattern: str, pattern_is_file: bool = False) -> Knitout_Program:

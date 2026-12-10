@@ -1,13 +1,11 @@
 """Module containing the Knitout_Debugger class."""
 
-from __future__ import annotations
-
 import os
 import sys
 import warnings
 from collections.abc import Callable, Iterable
 from enum import Enum
-from typing import Protocol, TypeVar
+from typing import Protocol
 
 from virtual_knitting_machine.Knitting_Machine_Snapshot import Knitting_Machine_Snapshot
 from virtual_knitting_machine.machine_components.machine_component_protocol import Machine_Component
@@ -30,16 +28,13 @@ class Debug_Mode(Enum):
     Step_Carriage_Pass = "step-carriage-pass"
 
 
-Knitout_LoopT = TypeVar("Knitout_LoopT", bound=Knitout_Loop)
-
-
-class Debuggable_Knitout_Execution(Machine_Component[Knitout_LoopT], Protocol):
+class Debuggable_Knitout_Execution[Knitout_LoopT: Knitout_Loop](Machine_Component[Knitout_LoopT], Protocol):
     """
     A protocol for knitout execution processes that can be debugged by the Knitout_Debugger class.
     """
 
     executed_instructions: Knitout_Program  # The list of instructions that have been executed including the header, comments, and instructions.
-    debugger: Knitout_Debugger | None  # The debugger attached to the execution process, if any.
+    debugger: "Knitout_Debugger | None"  # The debugger attached to the execution process, if any.
 
     # noinspection PyPropertyDefinition
     @property
@@ -231,7 +226,7 @@ class Knitout_Debugger:
         """
         self._breakpoints.add(line_number)
 
-    def enable_step_condition(self, name: str, condition: Callable[[Knitout_Debugger, Knitout_Comment_Line | Knitout_Instruction], bool], is_carriage_pass_step: bool = False) -> None:
+    def enable_step_condition(self, name: str, condition: "Callable[[Knitout_Debugger, Knitout_Comment_Line | Knitout_Instruction], bool]", is_carriage_pass_step: bool = False) -> None:
         """
         Adds the given condition to the debugger.
 
@@ -285,7 +280,9 @@ class Knitout_Debugger:
         """
         return len(self._carriage_pass_conditions) > 0
 
-    def _meets_conditions(self, instruction: Knitout_Comment_Line | Knitout_Instruction, conditions: Iterable[Callable[[Knitout_Debugger, Knitout_Comment_Line | Knitout_Instruction], bool]]) -> bool:
+    def _meets_conditions(
+        self, instruction: Knitout_Comment_Line | Knitout_Instruction, conditions: "Iterable[Callable[[Knitout_Debugger, Knitout_Comment_Line | Knitout_Instruction], bool]]"
+    ) -> bool:
         """
         Args:
             instruction (Knitout_Comment_Line | Knitout_Instruction): The instruction to consider pausing before.

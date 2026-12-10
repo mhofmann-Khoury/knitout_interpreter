@@ -1,5 +1,4 @@
 from dataclasses import dataclass
-from typing import TypeVar
 
 from knit_graphs.Knit_Graph import Knit_Graph
 from virtual_knitting_machine.Knitting_Machine import Knitting_Machine
@@ -8,17 +7,15 @@ from virtual_knitting_machine.machine_state_violation_handling.machine_state_vio
 
 from knitout_interpreter.knitout_execution_structures.knitout_loops import Knitout_Loop
 
-Knitout_LoopT = TypeVar("Knitout_LoopT", bound=Knitout_Loop)
-
 
 @dataclass(frozen=True)
-class Knitout_Machine_Specification(Knitting_Machine_Specification[Knitout_LoopT]):
+class Knitout_Machine_Specification[Knitout_LoopT: Knitout_Loop](Knitting_Machine_Specification[Knitout_LoopT]):
     """Subclass of Knitout_Machine_Specification that generates Knitout_Loops"""
 
     loop_class: type[Knitout_Loop] = Knitout_Loop
 
 
-class Knitout_Knitting_Machine(Knitting_Machine[Knitout_LoopT]):
+class Knitout_Knitting_Machine[Knitout_LoopT: Knitout_Loop](Knitting_Machine[Knitout_LoopT]):
 
     def __init__(
         self,

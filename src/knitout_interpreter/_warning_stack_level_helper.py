@@ -1,4 +1,4 @@
-""" Private helper functions for tracking the stack level of warnings in this library"""
+"""Private helper functions for tracking the stack level of warnings in this library"""
 
 import inspect
 

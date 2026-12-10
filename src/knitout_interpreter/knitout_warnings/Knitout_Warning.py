@@ -1,7 +1,5 @@
 """Collection of warnings related to knitout processing"""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -30,7 +28,7 @@ class Knitout_Warning(RuntimeWarning):
 class Reorder_Carriage_Pass_Warning(Knitout_Warning):
     """Warning raised when risky attempt to reorder a carriage pass."""
 
-    def __init__(self, carriage_pass: Carriage_Pass) -> None:
+    def __init__(self, carriage_pass: "Carriage_Pass") -> None:
         self.carriage_pass: Carriage_Pass = carriage_pass
         super().__init__(f"Re-ordering a directed carriage pass may have unintended results: {carriage_pass}")
 

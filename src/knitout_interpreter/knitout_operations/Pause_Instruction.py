@@ -1,7 +1,5 @@
 """Module for the Pause Knitting Machine Instruction"""
 
-from __future__ import annotations
-
 from typing import ClassVar
 
 from virtual_knitting_machine.Knitting_Machine import Knitting_Machine

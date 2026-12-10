@@ -1,10 +1,8 @@
 """Module containing the knitout executer class"""
 
-from __future__ import annotations
-
 import warnings
 from collections.abc import Iterable, Sequence
-from typing import TYPE_CHECKING, TypeVar
+from typing import TYPE_CHECKING
 
 from knit_graphs.Knit_Graph import Knit_Graph
 from virtual_knitting_machine.Knitting_Machine import Knitting_Machine
@@ -32,10 +30,8 @@ from knitout_interpreter.knitout_warnings.Knitout_Warning import Missed_Snapshot
 if TYPE_CHECKING:
     from knitout_interpreter.debugger.knitout_debugger import Knitout_Debugger
 
-Knitout_LoopT = TypeVar("Knitout_LoopT", bound=Knitout_Loop)
 
-
-class Knitout_Executer(Machine_Component[Knitout_LoopT]):
+class Knitout_Executer[Knitout_LoopT: Knitout_Loop](Machine_Component[Knitout_LoopT]):
     """A class used to execute a set of knitout instructions on a virtual knitting machine.
     The instructions are processed, organized to isolate the header, verified on the knitting machine, and no-op operations are converted into comments.
     The execution process can optionally be debugged by attaching a debugger.
@@ -52,7 +48,7 @@ class Knitout_Executer(Machine_Component[Knitout_LoopT]):
         self,
         knitout_program: Sequence[Knitout_Line] | str,
         knitting_machine: Knitout_Knitting_Machine[Knitout_LoopT] | Knitout_Machine_Specification | None = None,
-        debugger: Knitout_Debugger | None = None,
+        debugger: "Knitout_Debugger | None" = None,
         snapshot_targets: Sequence[int] | set[int] | None = None,
         relax_violations: bool | Iterable[Violation] = False,
         knitout_version: int = 2,
@@ -194,7 +190,7 @@ class Knitout_Executer(Machine_Component[Knitout_LoopT]):
         """
         return self._starting_new_cp
 
-    def attach_debugger(self, debugger: Knitout_Debugger | None = None) -> None:
+    def attach_debugger(self, debugger: "Knitout_Debugger | None" = None) -> None:
         """
         Attaches the given debugger to this knitout execution.
         Args:
@@ -369,11 +365,11 @@ class Knitout_Executer(Machine_Component[Knitout_LoopT]):
         return self.execution_length
 
 
-def execute_knitout(
+def execute_knitout[Knitout_LoopT: Knitout_Loop](
     knitout_program: Sequence[Knitout_Line] | str,
     knitting_machine: Knitout_Knitting_Machine[Knitout_LoopT] | Knitout_Machine_Specification | None = None,
     knitout_version: int = 2,
-    debugger: Knitout_Debugger | None = None,
+    debugger: "Knitout_Debugger | None" = None,
     write_to_file: str | None = None,
     relax_violations: bool | Iterable[Violation] = False,
 ) -> tuple[Knitout_Program, Knitting_Machine, Knit_Graph]:

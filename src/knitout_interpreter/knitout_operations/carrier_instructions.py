@@ -1,7 +1,5 @@
 """Knitout Operations that involve the yarn inserting system"""
 
-from __future__ import annotations
-
 import warnings
 from typing import ClassVar
 

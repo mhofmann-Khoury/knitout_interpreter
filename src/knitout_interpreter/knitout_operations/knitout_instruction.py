@@ -1,7 +1,5 @@
 """Structure for Instructions"""
 
-from __future__ import annotations
-
 from enum import Enum
 from typing import ClassVar
 
@@ -35,7 +33,7 @@ class Knitout_Instruction_Type(Enum):
         return str(self)
 
     @staticmethod
-    def get_instruction(inst_str: str) -> Knitout_Instruction_Type:
+    def get_instruction(inst_str: str) -> "Knitout_Instruction_Type":
         """Get the instruction type from a string.
 
         Args:
@@ -158,7 +156,7 @@ class Knitout_Instruction_Type(Enum):
         """
         return self is Knitout_Instruction_Type.Xfer
 
-    def compatible_pass(self, other_instruction: Knitout_Instruction_Type) -> bool:
+    def compatible_pass(self, other_instruction: "Knitout_Instruction_Type") -> bool:
         """Determine if instruction can share a machine pass with another instruction.
 
         Args:

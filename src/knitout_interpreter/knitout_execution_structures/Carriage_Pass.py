@@ -1,9 +1,7 @@
 """Module containing the Carriage Pass class."""
 
-from __future__ import annotations
-
 from collections.abc import Iterable, Iterator, Sequence
-from typing import Any, ClassVar, Generic, TypeGuard, TypeVar, cast, overload
+from typing import Any, ClassVar, TypeGuard, cast, overload
 
 from virtual_knitting_machine.machine_components.carriage_system.Carriage_Pass_Direction import Carriage_Pass_Direction
 from virtual_knitting_machine.machine_components.needles.Needle import Needle_Position, Needle_Specification
@@ -22,10 +20,8 @@ from knitout_interpreter.knitout_operations.needle_instructions import (
 )
 from knitout_interpreter.knitout_operations.Rack_Instruction import Rack_Instruction
 
-Pass_Instruction_Type = TypeVar("Pass_Instruction_Type", bound=Knit_Pass_Instruction | Drop_Instruction | Miss_Instruction | Split_Instruction | Xfer_Instruction)
 
-
-class Carriage_Pass(Generic[Pass_Instruction_Type]):
+class Carriage_Pass[Pass_Instruction_Type: Knit_Pass_Instruction | Drop_Instruction | Miss_Instruction | Split_Instruction | Xfer_Instruction]:
     """Manages knitout operations that are organized in a single carriage pass.
 
     Attributes:
@@ -33,7 +29,7 @@ class Carriage_Pass(Generic[Pass_Instruction_Type]):
         rack (int): The offset racking alignment for the carriage pass.
     """
 
-    def __new__(cls, *args: Any, **kwargs: Any) -> Carriage_Pass:
+    def __new__(cls, *args: Any, **kwargs: Any) -> "Carriage_Pass":
         """
         Counts the number of carriage passes created while running a program. Ensures a unique identifier for each carriage pass.
         """
@@ -269,7 +265,7 @@ class Carriage_Pass(Generic[Pass_Instruction_Type]):
         Args:
             instruction (Needle_Instruction): The instruction to consider adding to the carriage pass.
             rack (int): The required racking of this instruction.
-            all_needle_rack (all_needle_rack): The all_needle racking requirement for this instruction.
+            all_needle_rack (bool): The all_needle racking requirement for this instruction.
 
         Returns:
             bool: True if the instruction can be added to this carriage pass. Otherwise, False.
@@ -323,7 +319,7 @@ class Carriage_Pass(Generic[Pass_Instruction_Type]):
         else:
             return False
 
-    def can_merge_pass(self, next_carriage_pass: Carriage_Pass) -> bool:
+    def can_merge_pass(self, next_carriage_pass: "Carriage_Pass") -> bool:
         """
         Args:
             next_carriage_pass (Carriage_Pass): A carriage pass that happens immediately after this carriage pass.
@@ -333,7 +329,7 @@ class Carriage_Pass(Generic[Pass_Instruction_Type]):
         """
         return self.can_add_instruction(next_carriage_pass.first_instruction, next_carriage_pass.rack, next_carriage_pass.all_needle_rack)
 
-    def merge_carriage_pass(self, next_carriage_pass: Carriage_Pass) -> TypeGuard[Carriage_Pass[Pass_Instruction_Type]]:
+    def merge_carriage_pass(self, next_carriage_pass: "Carriage_Pass") -> "TypeGuard[Carriage_Pass[Pass_Instruction_Type]]":
         """Merge the next carriage pass into this carriage pass.
 
         Args:
@@ -564,7 +560,9 @@ def carriage_pass_typed_to_first_instruction(
         raise TypeError(f"Instruction {first_instruction} is not recognized as a type of carriage pass.")
 
 
-def carriage_pass_of_instructions(instructions: list[Pass_Instruction_Type], rack: int = 0, all_needle_rack: bool = False) -> Carriage_Pass[Pass_Instruction_Type]:
+def carriage_pass_of_instructions[Pass_Instruction_Type: Knit_Pass_Instruction | Drop_Instruction | Miss_Instruction | Split_Instruction | Xfer_Instruction](
+    instructions: list[Pass_Instruction_Type], rack: int = 0, all_needle_rack: bool = False
+) -> Carriage_Pass[Pass_Instruction_Type]:
     """
     Args:
         instructions (list[Pass_Instruction_Type]): List of instructions in the order that forms the carriage pass.

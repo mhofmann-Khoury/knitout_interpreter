@@ -1,7 +1,5 @@
 """Module for the Rack_Instruction class."""
 
-from __future__ import annotations
-
 from typing import ClassVar
 
 from virtual_knitting_machine.Knitting_Machine import Knitting_Machine
@@ -80,7 +78,7 @@ class Rack_Instruction(Knitout_Instruction):
         return True
 
     @staticmethod
-    def rack_instruction_from_int_specification(rack: int = 0, all_needle_rack: bool = False, comment: None | str = None) -> Rack_Instruction:
+    def rack_instruction_from_int_specification(rack: int = 0, all_needle_rack: bool = False, comment: None | str = None) -> "Rack_Instruction":
         """Create a rack instruction from integer specification.
 
         Note: From Knitout Specification:

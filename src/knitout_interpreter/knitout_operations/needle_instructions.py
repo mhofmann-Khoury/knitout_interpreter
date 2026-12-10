@@ -1,9 +1,7 @@
 """Needle operations"""
 
-from __future__ import annotations
-
 import copy
-from typing import Any, ClassVar, Self, TypeVar
+from typing import Any, ClassVar, Self
 
 from virtual_knitting_machine.Knitting_Machine import Knitting_Machine
 from virtual_knitting_machine.machine_components.carriage_system.Carriage_Pass_Direction import Carriage_Pass_Direction
@@ -13,8 +11,6 @@ from virtual_knitting_machine.machine_components.yarn_management.Yarn_Carrier_Se
 from knitout_interpreter.knitout_execution_structures.Knitout_Knitting_Machine import Knitout_Knitting_Machine
 from knitout_interpreter.knitout_execution_structures.knitout_loops import Knitout_Loop
 from knitout_interpreter.knitout_operations.knitout_instruction import Knitout_Instruction, Knitout_Instruction_Type
-
-Knitout_LoopT = TypeVar("Knitout_LoopT", bound=Knitout_Loop)
 
 
 class Needle_Instruction(Knitout_Instruction):
@@ -56,7 +52,7 @@ class Needle_Instruction(Knitout_Instruction):
         """
         return len(self._made_loops) > 0 or len(self._moved_loops) > 0 or len(self._dropped_loops) > 0
 
-    def compatible_in_carriage_pass(self, other_instruction: Needle_Instruction) -> bool:
+    def compatible_in_carriage_pass(self, other_instruction: "Needle_Instruction") -> bool:
         """
         By default, instructions are compatible if they are of the same subclass type (i.e., xfers can only share a pass with xfers, splits with splits, drops with drops).
 
@@ -169,7 +165,7 @@ class Soft_Kick_Instruction(Directed_Instruction):
         """
         return self._position
 
-    def execute(self, machine_state: Knitting_Machine[Knitout_LoopT]) -> bool:
+    def execute[Knitout_LoopT: Knitout_Loop](self, machine_state: Knitting_Machine[Knitout_LoopT]) -> bool:
         """Soft kickbacks occur for things like releasehook management in dat files.
 
         Returns:
@@ -205,7 +201,7 @@ class Miss_Instruction(Yarn_to_Needle_Instruction):
     def __init__(self, needle: Needle_Specification, direction: str | Carriage_Pass_Direction, carrier_set: Yarn_Carrier_Set, comment: None | str = None):
         super().__init__(needle, direction=direction, carrier_set=carrier_set, comment=comment)
 
-    def execute(self, machine_state: Knitting_Machine[Knitout_LoopT]) -> bool:
+    def execute[Knitout_LoopT: Knitout_Loop](self, machine_state: Knitting_Machine[Knitout_LoopT]) -> bool:
         """Position the carrier above the given needle.
 
         Args:
@@ -223,7 +219,7 @@ class Knit_Pass_Instruction(Yarn_to_Needle_Instruction):
     def __init__(self, needle: Needle_Specification, direction: str | Carriage_Pass_Direction, carrier_set: Yarn_Carrier_Set, comment: str | None = None, **_kwargs: Any):
         super().__init__(needle=needle, direction=direction, carrier_set=carrier_set, comment=comment, **_kwargs)
 
-    def compatible_in_carriage_pass(self, other_instruction: Needle_Instruction) -> bool:
+    def compatible_in_carriage_pass(self, other_instruction: "Needle_Instruction") -> bool:
         """
         All subclasses of Knit_Pass_Instructions can share a carriage pass (i.e., Knit and Tuck)
 

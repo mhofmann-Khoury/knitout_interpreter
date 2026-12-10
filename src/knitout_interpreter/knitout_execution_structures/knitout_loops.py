@@ -1,7 +1,5 @@
 """Module containing the Knitout_Loop subclass of Machine_Knit_Loop"""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING, Any, Self
 
 from knit_graphs.Loop import Loop
@@ -23,7 +21,7 @@ class Knitout_Loop(Machine_Knit_Loop):
         self._dropping_instruction: Dropping_Instruction | None = None
 
     @property
-    def source_instruction(self) -> Loop_Making_Instruction:
+    def source_instruction(self) -> "Loop_Making_Instruction":
         """
         Returns:
             Loop_Making_Instruction: The instruction that formed this loop.
@@ -36,7 +34,7 @@ class Knitout_Loop(Machine_Knit_Loop):
         return self._source_instruction
 
     @property
-    def dropping_instruction(self) -> Dropping_Instruction | None:
+    def dropping_instruction(self) -> "Dropping_Instruction | None":
         """
         Returns:
             Drop_Instruction | Knit_Instruction | None: The instruction that dropped this loop from the needle bed or None if the loop is still active.
@@ -44,7 +42,7 @@ class Knitout_Loop(Machine_Knit_Loop):
         return self._dropping_instruction
 
     @property
-    def last_instruction(self) -> Dropping_Instruction | Two_Needle_Instruction | Loop_Making_Instruction:
+    def last_instruction(self) -> "Dropping_Instruction | Two_Needle_Instruction | Loop_Making_Instruction":
         """
         Returns:
             Dropping_Instruction | Two_Needle_Instruction | Loop_Making_Instruction: The last instruction to operate on this loop.
@@ -64,7 +62,7 @@ class Knitout_Loop(Machine_Knit_Loop):
         """
         return self.source_instruction.direction
 
-    def set_source(self, instruction: Loop_Making_Instruction) -> None:
+    def set_source(self, instruction: "Loop_Making_Instruction") -> None:
         """
 
         Args:
@@ -77,7 +75,7 @@ class Knitout_Loop(Machine_Knit_Loop):
             raise ValueError("Can only set the source instruction once per loop")
         self._source_instruction = instruction
 
-    def add_transfer_instruction(self, xfer: Two_Needle_Instruction) -> None:
+    def add_transfer_instruction(self, xfer: "Two_Needle_Instruction") -> None:
         """
         Adds the given split or xfer to the transfer history of this loop.
         Args:
@@ -85,7 +83,7 @@ class Knitout_Loop(Machine_Knit_Loop):
         """
         self._transfer_history.append(xfer)
 
-    def drop_from_bed(self, drop: Dropping_Instruction) -> None:
+    def drop_from_bed(self, drop: "Dropping_Instruction") -> None:
         """
         Sets the instruction that drops this loop from the needle bed.
         Args:

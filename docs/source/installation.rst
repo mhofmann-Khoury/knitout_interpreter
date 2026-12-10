@@ -1,61 +1,41 @@
 Installation
 ============
 
-📦 Installation Methods
-------------------------
+Requirements
+------------
 
-System Requirements
-~~~~~~~~~~~~~~~~~~~
-
-- **Python**: 3.11 or higher
+- **Python**: 3.12 through 3.14. Python 3.15 is not yet supported because the ``parglare`` parser dependency declares ``<3.15``. Python 3.14.1 is excluded; use 3.14.2 or later.
 - **Operating System**: Windows, macOS, or Linux
 
-From PyPI (Recommended)
-~~~~~~~~~~~~~~~~~~~~~~~
+The required dependencies (``parglare``, ``virtual-knitting-machine`` >= 0.1.0 and ``knit-graphs`` >= 0.2.0) are installed automatically.
+See :doc:`dependencies` for details.
 
-The easiest way to install knitout-interpreter is using pip:
+Install from PyPI
+-----------------
+
+Install the latest stable release with pip:
 
 .. code-block:: bash
 
     pip install knitout-interpreter
 
-This will install the latest stable release from the Python Package Index along with all required dependencies.
-
-From Source
-~~~~~~~~~~~
-
-To install from source (useful for development or getting the latest features):
+or add it to a Poetry project:
 
 .. code-block:: bash
 
-    git clone https://github.com/mhofmann-Khoury/knitout_interpreter.git
-    cd knitout_interpreter
-    pip install -e .
+    poetry add knitout-interpreter
 
-The `-e` flag installs in "editable" mode, so changes to the source code will be reflected immediately.
+To verify the installation:
 
-Development Installation
-~~~~~~~~~~~~~~~~~~~~~~~~
+.. code-block:: python
 
-For development work, install with development dependencies:
+    from importlib.metadata import version
+    print(version("knitout-interpreter"))
 
-.. code-block:: bash
+Install from Test-PyPI
+----------------------
 
-    git clone https://github.com/mhofmann-Khoury/knitout_interpreter.git
-    cd knitout_interpreter
-    pip install -e ".[dev]"
-    pre-commit install
-
-This installs additional tools for:
-
-- Code quality checking (mypy, pre-commit)
-- Testing and coverage measurement
-- Documentation generation
-
-From Test-PyPI
-~~~~~~~~~~~~~~~
-
-To install unstable releases from Test-PyPI:
+Pre-release versions are published to Test-PyPI:
 
 .. code-block:: bash
 
@@ -64,24 +44,36 @@ To install unstable releases from Test-PyPI:
 .. warning::
     Test-PyPI releases may be unstable and should only be used for testing purposes.
 
-Getting Help
-~~~~~~~~~~~~
+Development Installation
+------------------------
 
-If you continue to have installation issues:
+The project uses `Poetry <https://python-poetry.org/>`_ to manage its environment:
 
-1. Check the `GitHub Issues <https://github.com/mhofmann-Khoury/knitout_interpreter/issues>`_ page
-2. Create a new issue with:
-   - Your operating system and Python version
-   - Complete error messages
-   - Steps you've already tried
-3. Contact the maintainer: m.hofmann@northeastern.edu
+.. code-block:: bash
+
+    git clone https://github.com/mhofmann-Khoury/knitout_interpreter.git
+    cd knitout_interpreter
+    poetry install --with dev,docs
+    poetry run pre-commit install
+    poetry run pytest
+
+The ``dev`` group provides black, ruff, isort, mypy, pre-commit and pytest. The ``docs`` group provides Sphinx and its extensions.
+
+Building These Docs Locally
+---------------------------
+
+The API reference is generated from docstrings and is not stored in git:
+
+.. code-block:: bash
+
+    poetry run sphinx-apidoc -o docs/source/api src/knitout_interpreter/ --force --module-first --separate --no-toc
+    poetry run sphinx-build -b html docs/source/ docs/build/html/ -W --keep-going
+
+The generated site is written to ``docs/build/html/``.
 
 Next Steps
-~~~~~~~~~~
-
-After successful installation:
+----------
 
 1. Read the :doc:`quickstart` guide
 2. Try the :doc:`examples`
 3. Explore the :doc:`core_components`
-4. Check out the API documentation
