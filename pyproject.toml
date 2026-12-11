@@ -10,7 +10,7 @@ build-backend = "poetry.core.masonry.api"
 # =============================================================================
 [project]
 name = "knitout-interpreter"
-version = "0.2.0"
+version = "0.2.1"
 description = "Support for interpreting knitout files used for controlling automatic V-Bed Knitting machines."
 readme = "README.md"
 requires-python = ">=3.12,<3.15,!=3.14.1"
@@ -30,7 +30,7 @@ keywords = [
 # Classifiers are defined in [tool.poetry] so Poetry still adds the Python-version classifiers automatically.
 dynamic = ["classifiers"]
 dependencies = [
-    "parglare>=0.21.1",
+    "parglare>=0.22.0",
     "virtual-knitting-machine>=0.1.0",
     "knit-graphs>=0.2.0",
 ]

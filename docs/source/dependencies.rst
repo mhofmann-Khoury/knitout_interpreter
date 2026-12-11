@@ -21,7 +21,7 @@ Python Versions
 Runtime Dependencies
 --------------------
 
-- `parglare <https://github.com/igordejanovic/parglare>`_ (>= 0.21.1): parses knitout files.
+- `parglare <https://github.com/igordejanovic/parglare>`_ (>= 0.22.0): parses knitout files.
 - `virtual-knitting-machine <https://pypi.org/project/virtual-knitting-machine/>`_ (>= 0.1.0): simulates the knitting machine.
 - `knit-graphs <https://pypi.org/project/knit-graphs/>`_ (>= 0.2.0): knit graph data structures.
 
