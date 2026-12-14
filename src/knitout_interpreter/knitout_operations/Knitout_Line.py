@@ -3,7 +3,7 @@
 import copy
 from collections.abc import Callable
 from functools import wraps
-from typing import Any, ClassVar, Concatenate, Self, cast
+from typing import Any, ClassVar, Concatenate, Self
 
 from knitout_interpreter.knitout_errors.Knitout_Error import Knitout_Machine_StateError
 from knitout_interpreter.knitout_execution_structures.Knitout_Knitting_Machine import Knitout_Knitting_Machine
@@ -39,7 +39,7 @@ class Knitout_Line:
 
     interrupts_carriage_pass: ClassVar[bool] = False  # If True, indicates that this type of knitout line will interrupt a carriage pass.
 
-    def __new__(cls, *args: Any, **kwargs: Any) -> "Knitout_Line":
+    def __new__(cls, *args: Any, **kwargs: Any) -> Self:
         """
         Counts the number of knitout lines created while running a program. Ensures a unique identifier for each knitout line.
         """
@@ -207,7 +207,7 @@ class Knitout_Line:
 
     def __deepcopy__(self, memo: dict) -> Self:
         cls = self.__class__
-        result = cast(Self, cls.__new__(cls))  # _creation_time assigned automatically
+        result = cls.__new__(cls)  # _creation_time assigned automatically
         memo[id(self)] = result
         defaults = self._collect_deepcopy_defaults()
         for k, v in self.__dict__.items():
