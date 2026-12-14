@@ -6,9 +6,16 @@ from virtual_knitting_machine.machine_components.needles.Needle import Needle_Po
 from virtual_knitting_machine.machine_components.yarn_management.Yarn_Carrier_Set import Yarn_Carrier_Set
 
 from knitout_interpreter.knitout_execution import Knitout_Executer
-from knitout_interpreter.knitout_execution_structures.Carriage_Pass import Carriage_Pass, carriage_pass_of_instructions
+from knitout_interpreter.knitout_execution_structures.Carriage_Pass import Carriage_Pass, carriage_pass_of_instructions, carriage_pass_typed_to_first_instruction
 from knitout_interpreter.knitout_language.Knitout_Parser import parse_knitout
-from knitout_interpreter.knitout_operations.needle_instructions import Kick_Instruction, Knit_Instruction, Tuck_Instruction
+from knitout_interpreter.knitout_operations.needle_instructions import (
+    Kick_Instruction,
+    Knit_Instruction,
+    Miss_Instruction,
+    Split_Instruction,
+    Tuck_Instruction,
+    Xfer_Instruction,
+)
 
 
 class TestCarriage_Pass(TestCase):
@@ -72,3 +79,33 @@ class TestCarriage_Pass(TestCase):
         for i in range(1, 7, 2):
             kick = cp.instruction_by_slot(i)
             self.assertTrue(isinstance(kick, Kick_Instruction))
+
+    def test_carrier_set_knit_pass(self):
+        cs = Yarn_Carrier_Set(1)
+        knits = [Knit_Instruction(Needle_Position(True, i, is_slider=False), Carriage_Pass_Direction.Rightward, cs) for i in range(1, 4)]
+        cp = carriage_pass_of_instructions(knits)
+        self.assertEqual(cp.carrier_set, cs)
+        self.assertTrue(cp.add_instruction(Tuck_Instruction(Needle_Position(True, 5, is_slider=False), Carriage_Pass_Direction.Rightward, cs), 0, False))
+        self.assertEqual(cp.carrier_set, cs)
+        cp.add_kicks([Kick_Instruction(8, Carriage_Pass_Direction.Rightward, cs)])
+        self.assertEqual(cp.carrier_set, cs)
+
+    def test_carrier_set_multiple_carriers(self):
+        cs = Yarn_Carrier_Set([1, 2])
+        cp = carriage_pass_of_instructions([Knit_Instruction(Needle_Position(False, i, is_slider=False), Carriage_Pass_Direction.Leftward, cs) for i in range(3, 0, -1)])
+        self.assertEqual(cp.carrier_set, cs)
+        self.assertNotEqual(cp.carrier_set, Yarn_Carrier_Set(1))
+
+    def test_carrier_set_miss_and_split_passes(self):
+        cs = Yarn_Carrier_Set(3)
+        miss_pass = carriage_pass_of_instructions([Miss_Instruction(Needle_Position(True, 1, is_slider=False), Carriage_Pass_Direction.Rightward, cs)])
+        self.assertEqual(miss_pass.carrier_set, cs)
+        split = Split_Instruction(Needle_Position(True, 1, is_slider=False), Carriage_Pass_Direction.Rightward, Needle_Position(False, 1, is_slider=False), cs)
+        split_pass = carriage_pass_of_instructions([split])
+        self.assertEqual(split_pass.carrier_set, cs)
+
+    def test_carrier_set_undirected_pass_raises(self):
+        xfer = Xfer_Instruction(Needle_Position(True, 1, is_slider=False), Needle_Position(False, 1, is_slider=False))
+        cp = carriage_pass_typed_to_first_instruction(xfer, 0, False)
+        with self.assertRaises(TypeError):
+            _ = cp.carrier_set  # type: ignore[misc]

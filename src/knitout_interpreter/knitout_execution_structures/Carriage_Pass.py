@@ -5,6 +5,7 @@ from typing import Any, ClassVar, TypeGuard, cast, overload
 
 from virtual_knitting_machine.machine_components.carriage_system.Carriage_Pass_Direction import Carriage_Pass_Direction
 from virtual_knitting_machine.machine_components.needles.Needle import Needle_Position, Needle_Specification
+from virtual_knitting_machine.machine_components.yarn_management.Yarn_Carrier_Set import Yarn_Carrier_Set
 
 from knitout_interpreter.knitout_execution_structures.Knitout_Knitting_Machine import Knitout_Knitting_Machine
 from knitout_interpreter.knitout_operations.Knitout_Line import Knitout_Comment_Line, Knitout_No_Op
@@ -59,6 +60,24 @@ class Carriage_Pass[Pass_Instruction_Type: Knit_Pass_Instruction | Drop_Instruct
             Needle_Instruction: First instruction given to carriage pass.
         """
         return self._instructions[0]
+
+    @property
+    def carrier_set[Yarn_Instruction_Type: Knit_Pass_Instruction | Miss_Instruction | Split_Instruction](self: "Carriage_Pass[Yarn_Instruction_Type]") -> Yarn_Carrier_Set:
+        """Get the carrier set shared by all instructions in this carriage pass.
+
+        Only available (to type checkers) on carriage passes whose instruction type is a Yarn_to_Needle_Instruction.
+        Carriage passes enforce that every instruction uses the same carrier set, so the first instruction's carrier set is the pass's carrier set.
+
+        Returns:
+            Yarn_Carrier_Set: The carrier set used by every instruction in this carriage pass.
+
+        Raises:
+            TypeError: If this carriage pass has instructions that do not use a yarn carrier (e.g., xfers and drops).
+        """
+        first_instruction = self.first_instruction
+        if not isinstance(first_instruction, Yarn_to_Needle_Instruction):
+            raise TypeError(f"Carriage passes of {type(first_instruction).__name__} instructions do not have a carrier set.")
+        return first_instruction.carrier_set
 
     @property
     def xfer_pass(self) -> bool:
