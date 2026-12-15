@@ -1,7 +1,7 @@
 """Module containing the Carriage Pass class."""
 
 from collections.abc import Iterable, Iterator, Sequence
-from typing import Any, ClassVar, TypeGuard, cast, overload
+from typing import Any, ClassVar, Self, TypeGuard, overload
 
 from virtual_knitting_machine.machine_components.carriage_system.Carriage_Pass_Direction import Carriage_Pass_Direction
 from virtual_knitting_machine.machine_components.needles.Needle import Needle_Position, Needle_Specification
@@ -25,12 +25,16 @@ from knitout_interpreter.knitout_operations.Rack_Instruction import Rack_Instruc
 class Carriage_Pass[Pass_Instruction_Type: Knit_Pass_Instruction | Drop_Instruction | Miss_Instruction | Split_Instruction | Xfer_Instruction]:
     """Manages knitout operations that are organized in a single carriage pass.
 
+    Notes:
+        Pass_Instruction_Type is the family of instructions the pass accepts (e.g., Knit_Pass_Instruction for knits, tucks, and kicks), not the first instruction's concrete class.
+        Build passes with carriage_pass_typed_to_first_instruction or carriage_pass_of_instructions to get this typing automatically.
+
     Attributes:
         all_needle_rack (bool): True if this carriage pass is set to allow all needle racking.
         rack (int): The offset racking alignment for the carriage pass.
     """
 
-    def __new__(cls, *args: Any, **kwargs: Any) -> "Carriage_Pass":
+    def __new__(cls, *args: Any, **kwargs: Any) -> Self:
         """
         Counts the number of carriage passes created while running a program. Ensures a unique identifier for each carriage pass.
         """
@@ -38,7 +42,22 @@ class Carriage_Pass[Pass_Instruction_Type: Knit_Pass_Instruction | Drop_Instruct
         instance._creation_time = Carriage_Pass._next_cp()
         return instance
 
-    def __init__(self, first_instruction: Pass_Instruction_Type, rack: int, all_needle_rack: bool):
+    @overload
+    def __init__(self: "Carriage_Pass[Knit_Pass_Instruction]", first_instruction: Knit_Pass_Instruction, rack: int, all_needle_rack: bool): ...
+
+    @overload
+    def __init__(self: "Carriage_Pass[Miss_Instruction]", first_instruction: Miss_Instruction, rack: int, all_needle_rack: bool): ...
+
+    @overload
+    def __init__(self: "Carriage_Pass[Drop_Instruction]", first_instruction: Drop_Instruction, rack: int, all_needle_rack: bool): ...
+
+    @overload
+    def __init__(self: "Carriage_Pass[Split_Instruction]", first_instruction: Split_Instruction, rack: int, all_needle_rack: bool): ...
+
+    @overload
+    def __init__(self: "Carriage_Pass[Xfer_Instruction]", first_instruction: Xfer_Instruction, rack: int, all_needle_rack: bool): ...
+
+    def __init__(self: "Carriage_Pass[Any]", first_instruction: Any, rack: int, all_needle_rack: bool):
         """Initialize a new carriage pass with the first instruction.
 
         Args:
@@ -50,7 +69,9 @@ class Carriage_Pass[Pass_Instruction_Type: Knit_Pass_Instruction | Drop_Instruct
         self.rack: int = rack
         self._instructions: list[Pass_Instruction_Type] = [first_instruction]
         self._needles_to_instruction: dict[Needle_Specification, Pass_Instruction_Type] = {first_instruction.needle: first_instruction}
-        self._instruction_types_to_needles: dict[type[Needle_Instruction], dict[Needle_Specification, Needle_Instruction]] = {type(first_instruction): {first_instruction.needle: first_instruction}}
+        self._instruction_types_to_needles: dict[type[Pass_Instruction_Type], dict[Needle_Specification, Pass_Instruction_Type]] = {
+            type(first_instruction): {first_instruction.needle: first_instruction}
+        }
 
     @property
     def first_instruction(self) -> Pass_Instruction_Type:
@@ -61,39 +82,85 @@ class Carriage_Pass[Pass_Instruction_Type: Knit_Pass_Instruction | Drop_Instruct
         """
         return self._instructions[0]
 
+    @staticmethod
+    def is_yarn_pass(cp: object) -> TypeGuard["Carriage_Pass[Knit_Pass_Instruction | Miss_Instruction | Split_Instruction]"]:
+        """
+        Args:
+            cp (object): The carriage pass to check.
+
+        Returns:
+            TypeGuard[Carriage_Pass[Knit_Pass_Instruction | Miss_Instruction | Split_Instruction]]: True if the carriage pass is a yarn pass, False otherwise.
+        """
+        return isinstance(cp, Carriage_Pass) and isinstance(cp.first_instruction, (Knit_Pass_Instruction, Miss_Instruction, Split_Instruction))
+
+    @staticmethod
+    def is_directed_pass(cp: object) -> TypeGuard["Carriage_Pass[Knit_Pass_Instruction | Miss_Instruction | Split_Instruction | Drop_Instruction]"]:
+        """
+        Args:
+            cp (object): The carriage pass to check.
+
+        Returns:
+            TypeGuard[Carriage_Pass[Knit_Pass_Instruction | Miss_Instruction | Split_Instruction | Drop_Instruction]]: True if the carriage pass is directed, False otherwise.
+        """
+        return isinstance(cp, Carriage_Pass) and isinstance(cp.first_instruction, (Knit_Pass_Instruction, Miss_Instruction, Split_Instruction, Drop_Instruction))
+
+    @staticmethod
+    def is_xfer_pass(cp: object) -> TypeGuard["Carriage_Pass[Xfer_Instruction]"]:
+        """
+        Args:
+            cp (object): The carriage pass to check.
+
+        Returns:
+            TypeGuard[Carriage_Pass[Xfer_Instruction]]: True if the carriage pass is a xfer pass, False otherwise.
+        """
+        return isinstance(cp, Carriage_Pass) and isinstance(cp.first_instruction, Xfer_Instruction)
+
+    @staticmethod
+    def is_kickable_pass(cp: object) -> TypeGuard["Carriage_Pass[Knit_Pass_Instruction]"]:
+        """
+        Args:
+            cp (object): The carriage pass to check.
+
+        Returns:
+            TypeGuard[Carriage_Pass[Knit_Pass_Instruction]]: True if the carriage pass can contain kickbacks, False otherwise.
+        """
+        return isinstance(cp, Carriage_Pass) and isinstance(cp.first_instruction, Knit_Pass_Instruction)
+
     @property
     def carrier_set[Yarn_Instruction_Type: Knit_Pass_Instruction | Miss_Instruction | Split_Instruction](self: "Carriage_Pass[Yarn_Instruction_Type]") -> Yarn_Carrier_Set:
         """Get the carrier set shared by all instructions in this carriage pass.
 
-        Only available (to type checkers) on carriage passes whose instruction type is a Yarn_to_Needle_Instruction.
-        Carriage passes enforce that every instruction uses the same carrier set, so the first instruction's carrier set is the pass's carrier set.
-
         Returns:
             Yarn_Carrier_Set: The carrier set used by every instruction in this carriage pass.
+
+        Note:
+            Only available (to type checkers) on carriage passes whose instruction type is a Yarn_to_Needle_Instruction.
 
         Raises:
             TypeError: If this carriage pass has instructions that do not use a yarn carrier (e.g., xfers and drops).
         """
-        first_instruction = self.first_instruction
-        if not isinstance(first_instruction, Yarn_to_Needle_Instruction):
-            raise TypeError(f"Carriage passes of {type(first_instruction).__name__} instructions do not have a carrier set.")
-        return first_instruction.carrier_set
+        if not Carriage_Pass.is_yarn_pass(self):
+            raise TypeError(f"Carriage passes of {type(self.first_instruction).__name__} instructions do not have a carrier set.")
+        return self.first_instruction.carrier_set
 
     @property
-    def xfer_pass(self) -> bool:
+    def direction(self) -> Carriage_Pass_Direction:
         """
         Returns:
-            bool: True if this pass contains xfer instructions.
-        """
-        return isinstance(self.first_instruction, Xfer_Instruction)
+            Carriage_Pass_Direction: The direction of this carriage pass.
 
-    @property
-    def directed_pass(self) -> bool:
+        Notes:
+            - While Drop_Instructions and Xfer_Instructions have no specified direction, they move in the rightward pass. Thus, they will always return Rightward.
+            - Only available (to type checkers) on carriage passes who have a direction.
+
+        Raises:
+            TypeError: If this carriage pass does not have a specified direction (i.e., Xfers).
         """
-        Returns:
-            bool: True if this pass is directed by a yarn-carrier movement.
-        """
-        return not self.xfer_pass
+        if not Carriage_Pass.is_directed_pass(self):
+            raise TypeError(f"Carriage passes of {type(self.first_instruction).__name__} instructions are not directed.")
+        if Carriage_Pass.is_yarn_pass(self):
+            return self.first_instruction.direction
+        return Carriage_Pass_Direction.Rightward  # Drops and Xfers move in rightward pass
 
     @property
     def last_instruction(self) -> Pass_Instruction_Type:
@@ -191,10 +258,7 @@ class Carriage_Pass[Pass_Instruction_Type: Knit_Pass_Instruction | Drop_Instruct
         Returns:
             list[Needle_Specification]: List of needles in carriage pass sorted by direction of carriage pass or from left to right if instructions are undirected.
         """
-        if isinstance(self.first_instruction, Yarn_to_Needle_Instruction):
-            return self.first_instruction.direction.sort_needles(self.needles, self.rack)
-        else:
-            return self.rightward_sorted_needles
+        return self.direction.sort_needles(self.needles, self.rack)
 
     def instruction_by_needle(self, needle: Needle_Specification) -> Pass_Instruction_Type:
         """
@@ -278,7 +342,21 @@ class Carriage_Pass[Pass_Instruction_Type: Knit_Pass_Instruction | Drop_Instruct
         """
         return instruction_type in self._instruction_types_to_needles
 
-    def can_add_instruction(self, instruction: Needle_Instruction, rack: int, all_needle_rack: bool) -> bool:
+    def can_add_instruction_type(self, instruction: Needle_Instruction) -> TypeGuard[Pass_Instruction_Type]:
+        """Check if an instruction type can be added to this carriage pass.
+
+        Args:
+            instruction (Needle_Instruction): The instruction to consider adding to the carriage pass.
+
+        Returns:
+            bool: True if the instruction type can be added to this carriage pass. Otherwise, False.
+
+        Notes:
+            Compatibility is defined by the first instruction (e.g., Knit and Tuck instructions can share a pass), not by its exact type.
+        """
+        return self.first_instruction.compatible_in_carriage_pass(instruction)
+
+    def can_add_instruction(self, instruction: Needle_Instruction, rack: int, all_needle_rack: bool) -> TypeGuard[Pass_Instruction_Type]:
         """Check if an instruction can be added to this carriage pass.
 
         Args:
@@ -299,10 +377,10 @@ class Carriage_Pass[Pass_Instruction_Type: Knit_Pass_Instruction | Drop_Instruct
                 * If the pass is all-needle knit and the values may be on the same slot (i.e, front and back bed).
                 * The slot of this instruction must come after the slot of the last instruction.
         """
-        if rack != self.rack or all_needle_rack != self.all_needle_rack or instruction.needle in self._needles_to_instruction or not self.first_instruction.compatible_in_carriage_pass(instruction):
+        if (not self.can_add_instruction_type(instruction)) or rack != self.rack or all_needle_rack != self.all_needle_rack or instruction.needle in self._needles_to_instruction:
             return False
-        elif isinstance(self.first_instruction, Yarn_to_Needle_Instruction) and isinstance(instruction, Yarn_to_Needle_Instruction):
-            if self.first_instruction.direction != instruction.direction or self.first_instruction.carrier_set != instruction.carrier_set:
+        elif Carriage_Pass.is_yarn_pass(self) and isinstance(instruction, Yarn_to_Needle_Instruction):
+            if self.direction != instruction.direction or self.carrier_set != instruction.carrier_set:
                 return False
             if (
                 self.all_needle_rack
@@ -310,7 +388,7 @@ class Carriage_Pass[Pass_Instruction_Type: Knit_Pass_Instruction | Drop_Instruct
                 and instruction.needle.slot_by_racking(self.rack) == self.last_needle.slot_by_racking(self.rack)
             ):  # Last and new instruction at all-needle same position
                 return True
-            elif self.first_instruction.direction is Carriage_Pass_Direction.Leftward:
+            elif self.direction is Carriage_Pass_Direction.Leftward:
                 return self.last_needle.slot_by_racking(self.rack) > instruction.needle.slot_by_racking(self.rack)
             else:  # Rightward direction
                 return self.last_needle.slot_by_racking(self.rack) < instruction.needle.slot_by_racking(self.rack)
@@ -338,13 +416,13 @@ class Carriage_Pass[Pass_Instruction_Type: Knit_Pass_Instruction | Drop_Instruct
         else:
             return False
 
-    def can_merge_pass(self, next_carriage_pass: "Carriage_Pass") -> bool:
+    def can_merge_pass(self, next_carriage_pass: "Carriage_Pass") -> TypeGuard["Carriage_Pass[Pass_Instruction_Type]"]:
         """
         Args:
             next_carriage_pass (Carriage_Pass): A carriage pass that happens immediately after this carriage pass.
 
         Returns:
-            bool: True if these can be merged into one carriage pass. False, otherwise.
+            TypeGuard[Carriage_Pass[Pass_Instruction_Type]]: True if these can be merged into one carriage pass. False, otherwise. Guards the next pass to the same instruction type bound as this pass.
         """
         return self.can_add_instruction(next_carriage_pass.first_instruction, next_carriage_pass.rack, next_carriage_pass.all_needle_rack)
 
@@ -366,7 +444,7 @@ class Carriage_Pass[Pass_Instruction_Type: Knit_Pass_Instruction | Drop_Instruct
             assert added, f"Attempted to merge {self} and {next_carriage_pass} but failed to add {instruction}."
         return True
 
-    def add_kicks(self, kicks: Iterable[Kick_Instruction]) -> None:
+    def add_kicks(self: "Carriage_Pass[Knit_Pass_Instruction]", kicks: Iterable[Kick_Instruction]) -> None:
         """
         Adds the given kick instructions to the carriage pass. These kicks can be added at any slot that is not currently occupied by an instruction.
 
@@ -374,25 +452,26 @@ class Carriage_Pass[Pass_Instruction_Type: Knit_Pass_Instruction | Drop_Instruct
             kicks (Iterable[Kick_Instruction]): The kicks to add to the carriage pass.
 
         Raises:
-            ValueError: If adding kicks to a xfer pass without a specified direction or a kick uses a different carrier set than the one used by this carriage pass.
+            TypeError: If adding kicks to a xfer pass without a specified direction or a kick uses a different carrier set than the one used by this carriage pass.
             IndexError: If adding a kick at a slot that is already occupied by an instruction.
         """
-        if not isinstance(self.first_instruction, Knit_Pass_Instruction):
-            raise ValueError(f"Cannot add carrier-kickbacks to pass with instructions of type {type(self.first_instruction)}")
+        kicks = list(kicks)  # Single-use iterables are traversed multiple times below.
+        if not Carriage_Pass.is_kickable_pass(self):
+            raise TypeError(f"Cannot add carrier-kickbacks to pass with instructions of type {type(self.first_instruction)}")
         if any(self.instruction_on_slot(k.position) for k in kicks):
             bad_slot = next(k.position for k in kicks if self.instruction_on_slot(k.position))
             raise IndexError(f"Cannot add kicks to needle slot {bad_slot} because an instruction {self[bad_slot]} is on that slot")
-        if any(self.first_instruction.carrier_set != k.carrier_set for k in kicks):
-            bad_cs = next(k for k in kicks if k.carrier_set != self.first_instruction.carrier_set)
-            raise ValueError(f"Cannot add kicks with a different carrier set. Carrier set of {bad_cs} is not {self.first_instruction.carrier_set}")
-        if Kick_Instruction not in self._instruction_types_to_needles:
-            self._instruction_types_to_needles[Kick_Instruction] = {k.needle: k for k in kicks}
+        if any(self.carrier_set != k.carrier_set for k in kicks):
+            bad_cs = next(k for k in kicks if k.carrier_set != self.carrier_set)
+            raise ValueError(f"Cannot add kicks with a different carrier set. Carrier set of {bad_cs} is not {self.carrier_set}")
+        needles_to_kicks: dict[Needle_Specification, Knit_Pass_Instruction] = {k.needle: k for k in kicks}
+        self._instruction_types_to_needles.setdefault(Kick_Instruction, {}).update(needles_to_kicks)
         all_instructions = [*self, *kicks]
         needles_to_instruction = {i.needle: i for i in all_instructions}
-        sorted_needles = self.first_instruction.direction.sort_needles(needles_to_instruction, self.rack)
+        sorted_needles = self.direction.sort_needles(needles_to_instruction, self.rack)
         sorted_instructions = [needles_to_instruction[n] for n in sorted_needles]
-        self._instructions: list[Pass_Instruction_Type] = cast(list[Pass_Instruction_Type], sorted_instructions)
-        self._needles_to_instruction: dict[Needle_Specification, Pass_Instruction_Type] = {i.needle: i for i in self._instructions}
+        self._instructions = sorted_instructions
+        self._needles_to_instruction = {i.needle: i for i in self._instructions}
 
     def execute(self, knitting_machine: Knitout_Knitting_Machine) -> list[Pass_Instruction_Type | Rack_Instruction | Knitout_Comment_Line]:
         """Execute carriage pass with an implied racking operation on the given knitting machine.
@@ -428,8 +507,8 @@ class Carriage_Pass[Pass_Instruction_Type: Knit_Pass_Instruction | Drop_Instruct
         """
         string = ""
         indent = ""
-        if isinstance(self.first_instruction, Yarn_to_Needle_Instruction):
-            string = f"with {self.first_instruction.carrier_set} in {self.first_instruction.direction} direction:"
+        if Carriage_Pass.is_yarn_pass(self):
+            string = f"with {self.carrier_set} in {self.direction} direction:"
             if len(self._instruction_types_to_needles) > 1:
                 indent = "\t"
                 string += "\n"
@@ -579,20 +658,28 @@ def carriage_pass_typed_to_first_instruction(
         raise TypeError(f"Instruction {first_instruction} is not recognized as a type of carriage pass.")
 
 
+@overload
+def carriage_pass_of_instructions(instructions: Sequence[Knit_Pass_Instruction], rack: int = 0, all_needle_rack: bool = False) -> Carriage_Pass[Knit_Pass_Instruction]: ...
+
+
+@overload
 def carriage_pass_of_instructions[Pass_Instruction_Type: Knit_Pass_Instruction | Drop_Instruction | Miss_Instruction | Split_Instruction | Xfer_Instruction](
-    instructions: list[Pass_Instruction_Type], rack: int = 0, all_needle_rack: bool = False
-) -> Carriage_Pass[Pass_Instruction_Type]:
+    instructions: Sequence[Pass_Instruction_Type], rack: int = 0, all_needle_rack: bool = False
+) -> Carriage_Pass[Pass_Instruction_Type]: ...
+
+
+def carriage_pass_of_instructions(instructions: Sequence[Any], rack: int = 0, all_needle_rack: bool = False) -> Carriage_Pass[Any]:
     """
     Args:
-        instructions (list[Pass_Instruction_Type]): List of instructions in the order that forms the carriage pass.
+        instructions (Sequence[Pass_Instruction_Type]): Instructions in the order that forms the carriage pass.
         rack (int, optional): Rack value of the carriage pass. Defaults to 0.
         all_needle_rack (bool, optional): If True, sets carriage pass to all needle racking. False by default.
 
     Returns:
         Carriage_Pass: The carriage pass formed by these instructions.
+            Knit, tuck, and kick instructions are typed as Carriage_Pass[Knit_Pass_Instruction] because they can share a pass.
     """
-    cp = Carriage_Pass[Pass_Instruction_Type](instructions[0], rack, all_needle_rack)
-    if len(instructions) > 1:
-        for instruction in instructions[1:]:
-            cp.add_instruction(instruction, rack, all_needle_rack)
+    cp = carriage_pass_typed_to_first_instruction(instructions[0], rack, all_needle_rack)
+    for instruction in instructions[1:]:
+        cp.add_instruction(instruction, rack, all_needle_rack)
     return cp

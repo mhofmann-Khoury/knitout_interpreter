@@ -1,5 +1,6 @@
 from unittest import TestCase
 
+from knitout_interpreter.knitout_operations.needle_instructions import Miss_Instruction
 from resources.load_test_resources import load_test_resource
 from virtual_knitting_machine.machine_components.needles.Needle import Needle_Position
 
@@ -54,7 +55,7 @@ class TestKnitout_Executer(TestCase):
     def test_multi_miss_line(self):
         executer = Knitout_Executer(load_test_resource("multi_miss.k"), debugger=self.debugger)
         self.assertEqual(executer.execution_time, 4)
-        self.assertIs(executer.carriage_passes[3].first_instruction.instruction_type, Knitout_Instruction_Type.Miss)
+        self.assertIsInstance(executer.carriage_passes[3].first_instruction, Miss_Instruction)
 
     def test_stst_square(self):
         execution, machine, knit_graph = run_knitout(load_test_resource("stst_square.k"), debugger=self.debugger)

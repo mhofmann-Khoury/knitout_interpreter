@@ -31,6 +31,31 @@ class TestCarriage_Pass(TestCase):
         self.assertTrue(cp.add_instruction(t, 0, True))
         self.assertEqual(2, len(cp))
 
+    def test_pass_of_instructions_knit_and_tuck(self):
+        cs = Yarn_Carrier_Set(1)
+        k = Knit_Instruction(Needle_Position(True, 1, is_slider=False), Carriage_Pass_Direction.Rightward, cs)
+        t = Tuck_Instruction(Needle_Position(True, 2, is_slider=False), Carriage_Pass_Direction.Rightward, cs)
+        cp = carriage_pass_of_instructions([k, t])
+        self.assertEqual(2, len(cp))
+        self.assertIsInstance(cp.last_instruction, Tuck_Instruction)
+
+    def test_add_kicks_twice_records_all_kicks(self):
+        cs = Yarn_Carrier_Set(1)
+        k = Knit_Instruction(Needle_Position(True, 1, is_slider=False), Carriage_Pass_Direction.Rightward, cs)
+        cp = carriage_pass_typed_to_first_instruction(k, 0, False)
+        cp.add_kicks([Kick_Instruction(5, Carriage_Pass_Direction.Rightward, cs)])
+        cp.add_kicks([Kick_Instruction(7, Carriage_Pass_Direction.Rightward, cs)])
+        self.assertEqual(3, len(cp))
+        self.assertTrue(cp.contains_instruction_type(Kick_Instruction))
+        self.assertEqual(2, len(cp._instruction_types_to_needles[Kick_Instruction]))
+
+    def test_add_kicks_from_generator(self):
+        cs = Yarn_Carrier_Set(1)
+        k = Knit_Instruction(Needle_Position(True, 1, is_slider=False), Carriage_Pass_Direction.Rightward, cs)
+        cp = carriage_pass_typed_to_first_instruction(k, 0, False)
+        cp.add_kicks(Kick_Instruction(s, Carriage_Pass_Direction.Rightward, cs) for s in (5, 6))
+        self.assertEqual(3, len(cp))
+
     def test_all_needle_rightward_pass(self):
         cp = Carriage_Pass(
             Knit_Instruction(Needle_Position(True, 1, is_slider=False), Carriage_Pass_Direction.Rightward, Yarn_Carrier_Set(1)),

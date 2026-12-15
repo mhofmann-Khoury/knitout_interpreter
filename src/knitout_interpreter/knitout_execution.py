@@ -7,7 +7,6 @@ from typing import TYPE_CHECKING
 from knit_graphs.Knit_Graph import Knit_Graph
 from virtual_knitting_machine.Knitting_Machine import Knitting_Machine
 from virtual_knitting_machine.Knitting_Machine_Snapshot import Knitting_Machine_Snapshot
-from virtual_knitting_machine.machine_components.carriage_system.Carriage_Pass_Direction import Carriage_Pass_Direction
 from virtual_knitting_machine.machine_components.machine_component_protocol import Machine_Component
 from virtual_knitting_machine.machine_state_violation_handling.machine_state_violations import Violation, ViolationAction, ViolationResponse
 
@@ -281,8 +280,6 @@ class Knitout_Executer[Knitout_LoopT: Knitout_Loop](Machine_Component[Knitout_Lo
         if self.current_carriage_pass is None:
             return
         self._execute_and_add_instruction(self.current_carriage_pass.rack_instruction())
-        if self.current_carriage_pass.xfer_pass:
-            self.current_carriage_pass.direction = Carriage_Pass_Direction.Rightward  # default xfers to be in ascending order
         self._starting_new_cp = True
         for instruction in self.current_carriage_pass:
             self._execute_and_add_instruction(instruction)
