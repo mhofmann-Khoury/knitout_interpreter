@@ -111,7 +111,7 @@ class Knitout_Instruction_Type(Enum):
         Returns:
             bool: True if instruction is compatible with all-needle knitting. False, otherwise.
         """
-        return self.in_knitting_pass
+        return self.in_knitting_pass or self is Knitout_Instruction_Type.Drop
 
     @property
     def directed_pass(self) -> bool:
