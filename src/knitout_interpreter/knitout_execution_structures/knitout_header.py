@@ -73,11 +73,11 @@ class Knitting_Machine_Header(Sequence[Knitout_Header_Line]):
             version (int, optional): The version to set the header to. Defaults to 2.
         """
         self._header_lines = {
+            Knitout_Header_Line_Type.Knitout_Version: Knitout_Version_Line(version),
             Knitout_Header_Line_Type.Machine: Machine_Header_Line(machine_specification.machine),
             Knitout_Header_Line_Type.Gauge: Gauge_Header_Line(machine_specification.gauge),
             Knitout_Header_Line_Type.Position: Position_Header_Line(machine_specification.position),
             Knitout_Header_Line_Type.Carriers: Carriers_Header_Line(machine_specification.carrier_count),
-            Knitout_Header_Line_Type.Knitout_Version: Knitout_Version_Line(version),
         }
 
     def extract_header(self, program: Knitout_Program) -> bool:
