@@ -134,3 +134,10 @@ class TestCarriage_Pass(TestCase):
         cp = carriage_pass_typed_to_first_instruction(xfer, 0, False)
         with self.assertRaises(TypeError):
             _ = cp.carrier_set  # type: ignore[misc]
+
+    def test_xfer_pass_merge(self):
+        xfers = [Xfer_Instruction(Needle_Position(True, i, is_slider=False), Needle_Position(False, i, is_slider=False)) for i in range(4)]
+        cp = carriage_pass_typed_to_first_instruction(xfers[0], 0, False)
+        for xfer in xfers[1:]:
+            self.assertTrue(cp.add_instruction(xfer,0, False))
+        self.assertFalse(cp.add_instruction(Xfer_Instruction(Needle_Position(False, 1, is_slider=False), Needle_Position(True, 1, is_slider=False)), 0, False))

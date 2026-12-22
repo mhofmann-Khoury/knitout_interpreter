@@ -392,6 +392,8 @@ class Carriage_Pass[Pass_Instruction_Type: Knit_Pass_Instruction | Drop_Instruct
                 return self.last_needle.slot_by_racking(self.rack) > instruction.needle.slot_by_racking(self.rack)
             else:  # Rightward direction
                 return self.last_needle.slot_by_racking(self.rack) < instruction.needle.slot_by_racking(self.rack)
+        if Carriage_Pass.is_xfer_pass(self):  # Xfers cannot have a to-needle that is a from needle.
+            return instruction.needle.opposite() not in self._needles_to_instruction
         else:
             return True
 
