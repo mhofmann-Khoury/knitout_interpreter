@@ -14,7 +14,7 @@ from knitout_interpreter.knitout_operations.needle_instructions import (
     Miss_Instruction,
     Split_Instruction,
     Tuck_Instruction,
-    Xfer_Instruction,
+    Xfer_Instruction, Drop_Instruction,
 )
 
 
@@ -65,6 +65,17 @@ class TestCarriage_Pass(TestCase):
         back_knit = Knit_Instruction(Needle_Position(False, 1, is_slider=False), Carriage_Pass_Direction.Rightward, Yarn_Carrier_Set(1))
         self.assertTrue(cp.can_add_instruction(back_knit, 0, True))
         cp.add_instruction(back_knit, 0, True)
+        self.assertEqual(2, len(cp))
+
+    def test_all_needle_rightward_drops(self):
+        cp = Carriage_Pass(
+            Drop_Instruction(Needle_Position(True, 1, is_slider=False)),
+            0,
+            all_needle_rack=True,
+        )
+        back_drop = Drop_Instruction(Needle_Position(False, 1, is_slider=False))
+        self.assertTrue(cp.can_add_instruction(back_drop, 0, True))
+        cp.add_instruction(back_drop, 0, True)
         self.assertEqual(2, len(cp))
 
     def test_all_needle_racked(self):
