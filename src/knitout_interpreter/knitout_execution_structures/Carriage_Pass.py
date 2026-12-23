@@ -16,12 +16,14 @@ from knitout_interpreter.knitout_operations.Knitout_Line import (
     Knitout_No_Op,
 )
 from knitout_interpreter.knitout_operations.needle_instructions import (
+    Directed_Instruction,
     Drop_Instruction,
     Kick_Instruction,
     Knit_Pass_Instruction,
     Miss_Instruction,
     Needle_Instruction,
     Split_Instruction,
+    Two_Needle_Instruction,
     Xfer_Instruction,
     Yarn_to_Needle_Instruction,
 )
@@ -119,6 +121,17 @@ class Carriage_Pass[Pass_Instruction_Type: Knit_Pass_Instruction | Drop_Instruct
             TypeGuard[Carriage_Pass[Knit_Pass_Instruction | Miss_Instruction | Split_Instruction | Drop_Instruction]]: True if the carriage pass is directed, False otherwise.
         """
         return isinstance(cp, Carriage_Pass) and isinstance(cp.first_instruction, (Knit_Pass_Instruction, Miss_Instruction, Split_Instruction, Drop_Instruction))
+
+    @staticmethod
+    def is_two_needle_pass(cp: object) -> TypeGuard["Carriage_Pass[Xfer_Instruction | Split_Instruction]"]:
+        """
+        Args:
+            cp (object): The carriage pass to check.
+
+        Returns:
+            TypeGuard[Carriage_Pass[Xfer_Instruction | Split_Instruction]]: True if the carriage pass is an xfer or split pass, False otherwise.
+        """
+        return isinstance(cp, Carriage_Pass) and isinstance(cp.first_instruction, (Xfer_Instruction | Split_Instruction))
 
     @staticmethod
     def is_xfer_pass(cp: object) -> TypeGuard["Carriage_Pass[Xfer_Instruction]"]:
@@ -404,23 +417,27 @@ class Carriage_Pass[Pass_Instruction_Type: Knit_Pass_Instruction | Drop_Instruct
                 * If the pass is all-needle knit and the values may be on the same slot (i.e, front and back bed).
                 * The slot of this instruction must come after the slot of the last instruction.
         """
-        if (not self.can_add_instruction_type(instruction)) or rack != self.rack or all_needle_rack != self.all_needle_rack or instruction.needle in self._needles_to_instruction:
+        if not self.can_add_instruction_type(instruction):  # Type guards instruction to Pass_Instruction_Type
             return False
-        elif Carriage_Pass.is_yarn_pass(self) and isinstance(instruction, Yarn_to_Needle_Instruction):
-            if self.direction != instruction.direction or self.carrier_set != instruction.carrier_set:
+        if (
+            rack != self.rack
+            or all_needle_rack != self.all_needle_rack  # Racks are not compatible
+            or instruction.needle in self._needles_to_instruction  # instruction's needle is already used
+            or (isinstance(instruction, Two_Needle_Instruction) and instruction.needle_2 in self._needles_to_instruction)  # Second needle is already used
+        ):
+            return False
+        if Carriage_Pass.is_yarn_pass(self) and (not isinstance(instruction, Yarn_to_Needle_Instruction) or self.carrier_set != instruction.carrier_set):
+            return False
+        if Carriage_Pass.is_directed_pass(self):
+            direction = instruction.direction if isinstance(instruction, Directed_Instruction) else Carriage_Pass_Direction.Rightward  # Drops move in the rightward pass
+            if self.direction != direction:
                 return False
-            if (
-                self.all_needle_rack
-                and instruction.needle.is_front != self.last_needle.is_front  # last and new instruction on opposite beds
-                and instruction.needle.slot_by_racking(self.rack) == self.last_needle.slot_by_racking(self.rack)
-            ):  # Last and new instruction at all-needle same position
-                return True
-            elif self.direction is Carriage_Pass_Direction.Leftward:
+            if self.last_instruction.is_all_needle_pair(instruction, self.rack):
+                return self.all_needle_rack
+            elif direction is Carriage_Pass_Direction.Leftward:
                 return self.last_needle.slot_by_racking(self.rack) > instruction.needle.slot_by_racking(self.rack)
             else:  # Rightward direction
                 return self.last_needle.slot_by_racking(self.rack) < instruction.needle.slot_by_racking(self.rack)
-        if Carriage_Pass.is_xfer_pass(self):  # Xfers cannot have a to-needle that is a from needle.
-            return instruction.needle.opposite() not in self._needles_to_instruction
         else:
             return True
 

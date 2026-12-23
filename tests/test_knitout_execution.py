@@ -1,13 +1,12 @@
 from unittest import TestCase
 
-from knitout_interpreter.knitout_operations.needle_instructions import Miss_Instruction
-from resources.load_test_resources import load_test_resource
 from virtual_knitting_machine.machine_components.needles.Needle import Needle_Position
 
 from knitout_interpreter.debugger.knitout_debugger import Knitout_Debugger
 from knitout_interpreter.knitout_execution import Knitout_Executer
-from knitout_interpreter.knitout_operations.knitout_instruction import Knitout_Instruction_Type
+from knitout_interpreter.knitout_operations.needle_instructions import Miss_Instruction
 from knitout_interpreter.run_knitout import run_knitout
+from resources.load_test_resources import load_test_resource
 
 
 class TestKnitout_Executer(TestCase):
@@ -51,6 +50,10 @@ class TestKnitout_Executer(TestCase):
     def test_merge_cp(self):
         executer = Knitout_Executer(load_test_resource("merge_cp.k"), debugger=self.debugger)
         self.assertEqual(executer.execution_time, 5)
+
+    def test_drop_tube(self):
+        executer = Knitout_Executer(load_test_resource("drop_tube.k"), debugger=self.debugger)
+        self.assertEqual(executer.execution_time, 6)
 
     def test_multi_miss_line(self):
         executer = Knitout_Executer(load_test_resource("multi_miss.k"), debugger=self.debugger)

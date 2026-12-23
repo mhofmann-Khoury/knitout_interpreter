@@ -64,6 +64,23 @@ class Needle_Instruction(Knitout_Instruction):
         """
         return isinstance(other_instruction, self.__class__)
 
+    def is_all_needle_pair(self, instruction: "Needle_Instruction", rack: int = 0) -> bool:
+        """
+
+        Args:
+            instruction (Needle_Instruction): The instruction that may be combined with this instruction to form an all-needle instruction.
+            rack (int, optional): The rack to use when determining the needle position. Defaults to 0.
+
+        Returns:
+            bool: True if this instruction can be combined with the given instruction to form an all-needle instruction.
+        """
+        return (
+            self.instruction_type.all_needle_instruction
+            and instruction.instruction_type.all_needle_instruction
+            and self.needle.is_front != instruction.needle.is_front
+            and instruction.needle.slot_by_racking(rack) == self.needle.slot_by_racking(rack)
+        )
+
     def shift_needle_position(self, delta: int) -> Self:
         """
         Args:
@@ -119,7 +136,7 @@ class Dropping_Instruction(Needle_Instruction):
 class Directed_Instruction(Needle_Instruction):
     def __init__(self, needle: Needle_Specification, direction: str | Carriage_Pass_Direction, comment: str | None = None, **_kwargs: Any):
         super().__init__(needle=needle, comment=comment, **_kwargs)
-        if direction is not None and isinstance(direction, str):
+        if isinstance(direction, str):
             direction = Carriage_Pass_Direction.get_direction(direction)
         self._direction: Carriage_Pass_Direction = direction
 
@@ -447,3 +464,15 @@ class Drop_Instruction(Dropping_Instruction):
     def execute(self, machine_state: Knitout_Knitting_Machine) -> bool:
         self.dropped_loops = machine_state.drop(self.needle)
         return self.effected_loops
+
+    def is_all_needle_pair(self, instruction: "Needle_Instruction", rack: int = 0) -> bool:
+        """
+
+        Args:
+            instruction (Needle_Instruction): The instruction that may be combined with this instruction to form an all-needle instruction.
+            rack (int, optional): The rack to use when determining the needle position. Defaults to 0.
+
+        Returns:
+            bool: True if this instruction can be combined with the given instruction to form an all-needle instruction.
+        """
+        return isinstance(instruction, Drop_Instruction) and super().is_all_needle_pair(instruction, rack)
