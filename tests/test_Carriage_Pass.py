@@ -78,6 +78,14 @@ class TestCarriage_Pass(TestCase):
         cp.add_instruction(back_drop, 0, True)
         self.assertEqual(2, len(cp))
 
+    def test_all_needle_pair_uses_pass_rack(self):
+        cs = Yarn_Carrier_Set(1)
+        front = Knit_Instruction(Needle_Position(True, 2, is_slider=False), Carriage_Pass_Direction.Rightward, cs)
+        aligned_back = Needle_Position(False, 1, is_slider=False)
+        self.assertEqual(front.needle.slot_by_racking(1), aligned_back.slot_by_racking(1))
+        cp = carriage_pass_typed_to_first_instruction(front, 1, True)
+        self.assertTrue(cp.add_instruction(Knit_Instruction(aligned_back, Carriage_Pass_Direction.Rightward, cs), 1, True))
+
     def test_all_needle_racked(self):
         codes = parse_knitout(load_test_resource("all_needle_racked.k"), pattern_is_file=True)
         executer = Knitout_Executer(codes)
