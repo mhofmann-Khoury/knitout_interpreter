@@ -4,11 +4,17 @@ from collections.abc import Iterable, Iterator, Sequence
 from typing import Any, ClassVar, Self, TypeGuard, overload
 
 from virtual_knitting_machine.machine_components.carriage_system.Carriage_Pass_Direction import Carriage_Pass_Direction
-from virtual_knitting_machine.machine_components.needles.Needle import Needle_Position, Needle_Specification
+from virtual_knitting_machine.machine_components.needles.Needle import (
+    Needle_Position,
+    Needle_Specification,
+)
 from virtual_knitting_machine.machine_components.yarn_management.Yarn_Carrier_Set import Yarn_Carrier_Set
 
 from knitout_interpreter.knitout_execution_structures.Knitout_Knitting_Machine import Knitout_Knitting_Machine
-from knitout_interpreter.knitout_operations.Knitout_Line import Knitout_Comment_Line, Knitout_No_Op
+from knitout_interpreter.knitout_operations.Knitout_Line import (
+    Knitout_Comment_Line,
+    Knitout_No_Op,
+)
 from knitout_interpreter.knitout_operations.needle_instructions import (
     Drop_Instruction,
     Kick_Instruction,
@@ -19,6 +25,7 @@ from knitout_interpreter.knitout_operations.needle_instructions import (
     Xfer_Instruction,
     Yarn_to_Needle_Instruction,
 )
+from knitout_interpreter.knitout_operations.Pause_Instruction import Pause_Instruction
 from knitout_interpreter.knitout_operations.Rack_Instruction import Rack_Instruction
 
 
@@ -65,6 +72,7 @@ class Carriage_Pass[Pass_Instruction_Type: Knit_Pass_Instruction | Drop_Instruct
             rack (int): The rack position for this carriage pass.
             all_needle_rack (bool): Whether this pass uses all-needle racking.
         """
+        self._pause_instruction: Pause_Instruction | None = None
         self.all_needle_rack: bool = all_needle_rack
         self.rack: int = rack
         self._instructions: list[Pass_Instruction_Type] = [first_instruction]
@@ -72,6 +80,14 @@ class Carriage_Pass[Pass_Instruction_Type: Knit_Pass_Instruction | Drop_Instruct
         self._instruction_types_to_needles: dict[type[Pass_Instruction_Type], dict[Needle_Specification, Pass_Instruction_Type]] = {
             type(first_instruction): {first_instruction.needle: first_instruction}
         }
+
+    @property
+    def has_pause(self) -> bool:
+        """
+        Returns:
+            bool: Whether a pause instruction occurs associated with this carriage pass.
+        """
+        return self._pause_instruction is not None
 
     @property
     def first_instruction(self) -> Pass_Instruction_Type:
@@ -114,6 +130,17 @@ class Carriage_Pass[Pass_Instruction_Type: Knit_Pass_Instruction | Drop_Instruct
             TypeGuard[Carriage_Pass[Xfer_Instruction]]: True if the carriage pass is a xfer pass, False otherwise.
         """
         return isinstance(cp, Carriage_Pass) and isinstance(cp.first_instruction, Xfer_Instruction)
+
+    @staticmethod
+    def is_drop_pass(cp: object) -> TypeGuard["Carriage_Pass[Drop_Instruction]"]:
+        """
+        Args:
+            cp (object): The carriage pass to check.
+
+        Returns:
+            TypeGuard[Carriage_Pass[Drop_Instruction]]: True if the carriage pass is a drop pass, False otherwise.
+        """
+        return isinstance(cp, Carriage_Pass) and isinstance(cp.first_instruction, Drop_Instruction)
 
     @staticmethod
     def is_kickable_pass(cp: object) -> TypeGuard["Carriage_Pass[Knit_Pass_Instruction]"]:
@@ -474,6 +501,21 @@ class Carriage_Pass[Pass_Instruction_Type: Knit_Pass_Instruction | Drop_Instruct
         sorted_instructions = [needles_to_instruction[n] for n in sorted_needles]
         self._instructions = sorted_instructions
         self._needles_to_instruction = {i.needle: i for i in self._instructions}
+
+    def add_pause(self, pause_instruction: Pause_Instruction) -> bool:
+        """
+        Adds the pause instruction to the pass.
+        Args:
+            pause_instruction (Pause_Instruction): The pause instruction to add.
+
+        Returns
+            bool: True if the pause was added, False if it was redundant.
+        """
+        if self.has_pause:
+            return False
+        else:
+            self._pause_instruction = pause_instruction
+            return True
 
     def execute(self, knitting_machine: Knitout_Knitting_Machine) -> list[Pass_Instruction_Type | Rack_Instruction | Knitout_Comment_Line]:
         """Execute carriage pass with an implied racking operation on the given knitting machine.
