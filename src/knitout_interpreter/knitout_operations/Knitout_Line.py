@@ -134,6 +134,19 @@ class Knitout_Line:
         else:
             return f";{self.comment}\n"
 
+    def add_to_comment(self, additional_comment: str) -> None:
+        """
+        Adds the given addition to the comment.
+        If the comment is None, it is not just the given comment value.
+
+        Args:
+            additional_comment (str): The additional comment to add.
+        """
+        if self.comment is None:
+            self.comment = additional_comment
+        else:
+            self.comment += additional_comment
+
     @capture_execution_context
     def execute(self, machine_state: Knitout_Knitting_Machine) -> bool:
         """Execute the instruction on the machine state.

@@ -90,6 +90,7 @@ class Knitout_Executer[Knitout_LoopT: Knitout_Loop](Machine_Component[Knitout_Lo
         self._right_most_position: int | None = None
         self.executed_instructions: Knitout_Program = self.knitout_program.new_header_program()
         self._current_carriage_pass: Carriage_Pass | None = None  # The carriage pass currently being formed in execution of the knitout program.
+        self._pause_without_pass: Pause_Instruction | None = None  # A pause instruction found when there is not current carriage pass. Attached to the next carriage pass formed.
         self._starting_new_cp: bool = False  # If True, the next instruction initiates a new carriage pass.
         self._snapshot_targets: set[int] = set(snapshot_targets) if snapshot_targets is not None else set()  # User specified line numbers to take a snapshot of the knitting machine at
         self.snapshots: dict[int, Knitting_Machine_Snapshot[Knitout_LoopT]] = {}  # Mapping of line numbers to the snapshots taken during the execution.
@@ -304,13 +305,17 @@ class Knitout_Executer[Knitout_LoopT: Knitout_Loop](Machine_Component[Knitout_Lo
             self.snapshots[instruction.original_line_number] = Knitting_Machine_Snapshot[Knitout_LoopT](self.knitting_machine)
 
     @debug_knitout_instruction
+    def _snapshot_on_pause(self, pause_instruction: Pause_Instruction) -> None:
+        self._take_snapshot(pause_instruction)
+
+    @debug_knitout_instruction
     def _add_non_executable_instruction_to_execution(self, instruction: Knitout_Instruction | Knitout_Comment_Line) -> None:
         self._take_snapshot(instruction)
         self.executed_instructions.append_line(instruction)
 
     @debug_knitout_instruction
     def _execute_and_add_instruction(self, instruction: Knitout_Instruction | Knitout_Comment_Line) -> None:
-        if isinstance(instruction, (Knitout_Comment_Line | Pause_Instruction)):
+        if isinstance(instruction, Knitout_Comment_Line):
             self.executed_instructions.append_line(instruction)
         else:
             updated_machine = instruction.execute(self.knitting_machine)
@@ -328,13 +333,24 @@ class Knitout_Executer[Knitout_LoopT: Knitout_Loop](Machine_Component[Knitout_Lo
             instruction (Knitout_Instruction | Knitout_Comment_Line): The instruction or comment to execute and update the current executer state.
         """
         try:
-            if isinstance(instruction, (Pause_Instruction, Knitout_Comment_Line)):
+            if isinstance(instruction, Pause_Instruction):
+                if self._current_carriage_pass is None:
+                    self._pause_without_pass = instruction
+                    self._take_snapshot(instruction)
+                elif not self._current_carriage_pass.add_pause(instruction):  # add_pause has side effect of adding pause to the carriage pass. If it fails, the comment is modified.
+                    instruction.add_to_comment("(Redundant Pause)")
+                self._snapshot_on_pause(instruction)
+            elif isinstance(instruction, Knitout_Comment_Line):
                 self._add_non_executable_instruction_to_execution(instruction)
             elif isinstance(instruction, Needle_Instruction):
                 if not isinstance(instruction, (Xfer_Instruction, Split_Instruction, Drop_Instruction, Knit_Pass_Instruction, Miss_Instruction)):
                     raise TypeError(f"Found Needle_Instruction {instruction} that cannot be added to any type of carriage pass.")
                 if self._current_carriage_pass is None:  # Make a new Carriage Pass from this
-                    self._current_carriage_pass = carriage_pass_typed_to_first_instruction(instruction, self.knitting_machine.rack, self.knitting_machine.all_needle_rack)
+                    next_pass = carriage_pass_typed_to_first_instruction(instruction, self.knitting_machine.rack, self.knitting_machine.all_needle_rack)
+                    if self._pause_without_pass is not None:
+                        next_pass.add_pause(self._pause_without_pass)
+                        self._pause_without_pass = None
+                    self._current_carriage_pass = next_pass
                 else:  # Check if instruction can be added to the carriage pass, add it or create a new current carriage pass
                     was_added = self._current_carriage_pass.add_instruction(instruction, self.knitting_machine.rack, self.knitting_machine.all_needle_rack)
                     if not was_added:
@@ -353,6 +369,8 @@ class Knitout_Executer[Knitout_LoopT: Knitout_Loop](Machine_Component[Knitout_Lo
         """
         if self._current_carriage_pass is not None:
             self._execute_current_carriage_pass()
+        if self._pause_without_pass is not None:
+            self._add_non_executable_instruction_to_execution(self._pause_without_pass)
 
     def __len__(self) -> int:
         """

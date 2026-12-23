@@ -36,7 +36,6 @@ class Debuggable_Knitout_Execution[Knitout_LoopT: Knitout_Loop](Machine_Componen
     executed_instructions: Knitout_Program  # The list of instructions that have been executed including the header, comments, and instructions.
     debugger: "Knitout_Debugger | None"  # The debugger attached to the execution process, if any.
 
-    # noinspection PyPropertyDefinition
     @property
     def starting_new_carriage_pass(self) -> bool:
         """
